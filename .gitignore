@@ -1,0 +1,36 @@
+# secrets: never commit the GFW token or EE credentials
+.env
+.env.*
+*token*
+credentials.json
+*.pem
+
+# environment
+.venv/
+__pycache__/
+*.pyc
+
+# data: scenes, labels, chips, AIS caches, run outputs (all re-derivable or licensed)
+data/*
+!data/coastline/
+data/coastline/*
+!data/coastline/*.parquet
+
+# training artifacts and weights (large); publish the model via a release instead
+runs/
+*.pt
+
+# scratch
+mpltest.png
+
+# local archive (not for the repo)
+_archive/
+
+# test cache
+.pytest_cache/
+
+# dev log — internal notes, keep out of the public repo
+LEARNED.md
+
+# OSM-derived coastline (ODbL); regenerate via prep_coastline.py
+data/coastline/
