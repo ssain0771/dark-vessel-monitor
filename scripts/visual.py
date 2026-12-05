@@ -40,13 +40,10 @@ from shapely.geometry import Point, box
 
 from aois import get_aoi
 from calibration import DbSceneReader
-from landmask import coast_path
+from landmask import REGION_KM as LOCATOR_HALF_KM, coast_path, regional_land
 from match_ais import ais_hour, build_ais, cache_path, match
 
 ROOT = Path(__file__).resolve().parents[1]
-LAND_SRC = ROOT / "data" / "raw" / "land_polygons.shp"      # OSM land polygons (ODbL)
-CONTEXT_DIR = ROOT / "data" / "coastline" / "context"       # per-AOI locator cache (gitignored)
-LOCATOR_HALF_KM = 350
 CHIP_HALF_PX = 80                                           # 160 px = 1.6 km close-ups
 
 # --- tokens (dataviz validate_palette: all-pairs PASS in both modes) ----------------------
@@ -144,27 +141,8 @@ def utm_label(epsg):
 
 
 def context_land(aoi):
-    """Land within LOCATOR_HALF_KM of the AOI centre, in the AOI's UTM, cached per AOI."""
-    cache = CONTEXT_DIR / f"{aoi['name']}.parquet"
-    if cache.exists():
-        return gpd.read_parquet(cache)
-    if not LAND_SRC.exists():
-        return None
-    w, s, e, n = aoi["bbox"]
-    lat0 = (s + n) / 2
-    dlat = LOCATOR_HALF_KM / 111.0
-    dlon = min(LOCATOR_HALF_KM / (111.0 * max(np.cos(np.radians(lat0)), 0.05)), 179)
-    ll = (max((w + e) / 2 - dlon, -180), max(lat0 - dlat, -90),
-          min((w + e) / 2 + dlon, 180), min(lat0 + dlat, 90))
-    land = gpd.read_file(LAND_SRC, bbox=ll).to_crs(aoi["utm_epsg"])
-    cx, cy = Transformer.from_crs(4326, aoi["utm_epsg"], always_xy=True).transform((w + e) / 2, lat0)
-    R = LOCATOR_HALF_KM * 1000 * 1.2
-    clipped = land.clip(box(cx - R, cy - R, cx + R, cy + R)).union_all().simplify(500)
-    out = gpd.GeoDataFrame(geometry=[clipped], crs=aoi["utm_epsg"]).explode(index_parts=False)
-    out = out[~out.is_empty]
-    CONTEXT_DIR.mkdir(parents=True, exist_ok=True)
-    out.to_parquet(cache)
-    return out
+    """Regional land around the AOI (UTM), shared with the brief's distance-offshore fact."""
+    return regional_land(aoi["name"])
 
 
 def rounded_hbar(ax, y, x0, width, height, color):

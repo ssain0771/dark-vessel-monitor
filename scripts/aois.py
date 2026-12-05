@@ -35,6 +35,8 @@ AOIS = {
         "label": "Lancaster Sound, eastern Northwest Passage entrance",
         "coast": "Arctic",
         "bbox": (-82.40, 74.05, -81.80, 74.25),
+        # floes and icebergs persist in the sound even in the Aug-Oct shipping season
+        "sea_ice_months": list(range(1, 13)),
     },
     # --- Hotspot (non-Canada, for comparison / dark-vessel hunt) -------------------
     "argentine_shelf": {
@@ -43,6 +45,21 @@ AOIS = {
         "bbox": (-63.32, -45.80, -63.08, -45.60),   # on the GFW dark cluster, 2024-02-08
     },
 }
+
+
+# Sea ice is raised as an explanation only where it can physically occur. AOIs can state
+# their months ("sea_ice_months"); otherwise ice is assumed possible only poleward of this.
+SEA_ICE_DEFAULT_LAT = 60
+
+
+def sea_ice_possible(aoi, month):
+    """(possible, basis) for sea ice / icebergs in the AOI in that month (1-12)."""
+    if "sea_ice_months" in aoi:
+        ok = month in aoi["sea_ice_months"]
+        return ok, f"AOI sea-ice season {'includes' if ok else 'excludes'} this month"
+    w, s, e, n = aoi["bbox"]
+    ok = abs((s + n) / 2) >= SEA_ICE_DEFAULT_LAT
+    return ok, f"{'poleward' if ok else 'equatorward'} of {SEA_ICE_DEFAULT_LAT} deg latitude, no AOI ice season set"
 
 
 def get_aoi(name):

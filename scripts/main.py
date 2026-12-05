@@ -1,5 +1,5 @@
 """
-Dark-vessel monitor: Earth Engine scene -> detect -> land mask -> AIS match -> brief.
+Dark-vessel monitor: Earth Engine scene -> detect -> land mask -> AIS match -> context -> brief.
 
     python scripts/main.py                                  # all AOIs, default window
     python scripts/main.py vancouver halifax --date 2024-06-01 --days 12
@@ -22,6 +22,7 @@ from aois import AOIS, get_aoi
 from calibration import DbSceneReader
 from detect_scene import detect
 from landmask import drop_land
+from enrich import enrich
 from match_ais import run_match
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,18 +42,19 @@ def _clean(x):
 
 
 def process(reader, meta, aoi, brief=True, cfar_db=10.0):
-    """detect -> drop land -> AIS match -> brief, for one already-open scene."""
+    """detect -> drop land -> AIS match -> enrich -> brief, for one already-open scene."""
     meta = {**meta, "aoi_coverage": round(reader.coverage(), 3)}
     detections = detect(reader, cfar_db=cfar_db)
     detections, n_land, applied = drop_land(detections, aoi)    # right after reprojection
     summary = run_match(detections, meta, aoi, land_mask_applied=applied, n_land_dropped=n_land)
+    summary = enrich(summary)                                   # zones, persistence, light
 
     out = RUNS / aoi["name"] / meta["scene_id"]
     out.mkdir(parents=True, exist_ok=True)
     (out / "detections.json").write_text(json.dumps(_clean(detections), indent=2))
     if brief:
         from brief import generate_brief                         # only needs Ollama if used
-        summary["brief"] = generate_brief(summary)
+        summary["brief"], summary["brief_assessment"] = generate_brief(summary)
         (out / "brief.txt").write_text(summary["brief"], encoding="utf-8")
     (out / "scene_summary.json").write_text(json.dumps(_clean(summary), indent=2))
     return summary

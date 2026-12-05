@@ -233,9 +233,10 @@ if __name__ == "__main__":
     # Re-match a saved run without re-detecting:  python scripts/match_ais.py data/runs/<aoi>/<scene_id>
     import sys
     from aois import get_aoi
+    from enrich import enrich
     run = Path(sys.argv[1])
     dets = json.loads((run / "detections.json").read_text())
     prev = json.loads((run / "scene_summary.json").read_text())
-    s = run_match(dets, prev, get_aoi(prev["aoi_id"]))      # summary carries the meta fields
+    s = enrich(run_match(dets, prev, get_aoi(prev["aoi_id"])))   # summary carries the meta fields
     (run / "scene_summary.json").write_text(json.dumps(s, indent=2))
     print(s["n_detections"], "detections,", s["n_dark"], "dark vessels")
