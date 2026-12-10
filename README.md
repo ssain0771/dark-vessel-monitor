@@ -82,7 +82,7 @@ It retries up to twice with specific feedback, and otherwise ships the brief fac
 
 ## Across three coasts (and one hotspot)
 
-Six areas of interest, chosen to stress different regimes:
+Five areas of interest, chosen to stress different regimes:
 
 | AOI | What it shows |
 |---|---|
