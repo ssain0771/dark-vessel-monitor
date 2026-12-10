@@ -35,7 +35,27 @@ Sentinel-1 GRD (Earth Engine)
   -> code validates (citations, no copied numbers, no names) -> analyst brief
 ```
 
-**Detection.** A YOLOv8s model trained on the [xView3-SAR](https://iuu.xview.us/) benchmark runs over the full scene in tiles. Inputs are a 3-channel false-colour composite: co-pol (VV or HH), cross-pol (VH or HV), and their dB ratio, matching the radiometric calibration used in training. The cross-pol channel and the ratio both lift hard targets like metal hulls above the sea background, which is what the detector keys on. That composite matches the VV+VH scenes the model was trained on; HH+HV scenes are run through the same channel layout as a stand-in, an honest weak point (see Limitations and Future work). A CFAR-style contrast check (peak vs. surrounding sea clutter) rejects sidelobes and speckle. On a held-out scene the detector reaches about 0.89 recall against the available labels; the labels are themselves incomplete, so this is a floor, not a ceiling.
+**Detection.** A YOLOv8s model trained on the [xView3-SAR](https://iuu.xview.us/) benchmark runs over the full scene in tiles. Inputs are a 3-channel false-colour composite: co-pol (VV or HH), cross-pol (VH or HV), and their dB ratio, matching the radiometric calibration used in training. The cross-pol channel and the ratio both lift hard targets like metal hulls above the sea background, which is what the detector keys on. That composite matches the VV+VH scenes the model was trained on; HH+HV scenes are run through the same channel layout as a stand-in, an honest weak point (see Limitations and Future work). A CFAR-style contrast check (peak vs. surrounding sea clutter) rejects sidelobes and speckle. Trained on 4,083 image chips (1,672 vessel instances) from the xView3-SAR scenes and evaluated on a held-out validation split of 732 chips (498 instances), the deployed weights reach 0.78 mAP@50. Full metrics and the precision-recall curve:
+
+![Detector precision-recall curve, xView3 validation split](figures/detector/pr_curve.png)
+
+| Metric (xView3 validation split, deployed weights) | Value |
+|---|---|
+| Precision | 0.74 |
+| Recall | 0.77 |
+| F1 | 0.75 |
+| mAP@50 | 0.78 |
+| mAP@50-95 | 0.35 |
+
+Two caveats worth stating. The xView3 labels are incomplete, so a correct detection of an unlabelled vessel is scored as a false positive; the reported precision is therefore a conservative floor, not the true value. And the modest mAP@50-95 reflects loose box localization, which is expected for small targets at Sentinel-1's 10 m sampling.
+
+Training was stable: the validation metrics level off well before the final epoch, so the deployed weights are taken from the best epoch rather than the last, with no sign of overfitting.
+
+![Detector training and validation curves](figures/detector/training_curves.png)
+
+F1 peaks at 0.75 at a confidence of 0.37, which is the detector's operating point.
+
+![Detector F1 against confidence](figures/detector/f1_curve.png)
 
 **Geolocation.** Pixel detections are reprojected from the scene's UTM grid to WGS84 lat/lon.
 
